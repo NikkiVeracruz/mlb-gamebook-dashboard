@@ -68,6 +68,20 @@ def main():
                     item={"id":str(pk),"date":day.isoformat(),"label":f"{away} @ {home}",
                           "status":state,"game_type":game.get("gameType"),
                           "competition":game_category(game.get("gameType"))}
+                    if isinstance(game.get("gameDate"),str) and game.get("startTimeTBD") is not True:
+                        item["start_time"]=game["gameDate"]
+                    if game.get("neutralSite") is True:
+                        item["neutral_site"]=True
+                        venue=(game.get("venue") or {}).get("name")
+                        if isinstance(venue,str):item["venue_name"]=venue
+                    if game.get("status",{}).get("abstractGameState")=="Final" and state in ("Final","Game Over","Completed Early"):
+                        scores=[(teams.get(side) or {}).get("score") for side in ("away","home")]
+                        if all(type(v) is int and v>=0 for v in scores):
+                            item.update(away_score=scores[0],home_score=scores[1])
+                            innings=(game.get("linescore") or {}).get("innings") or []
+                            lines={side:[(inning.get(side) or {}).get("runs") for inning in innings] for side in ("away","home")}
+                            if innings and all(type(v) is int and v>=0 for v in lines["away"]+lines["home"]) and [sum(lines["away"]),sum(lines["home"])]==scores:
+                                item["period_scores"]=lines
                     # Official game identity fields: never infer a doubleheader from team names.
                     if game.get("doubleHeader") in ("Y","S") and game.get("gameNumber") in (1,2):
                         item["doubleheader"]=True
