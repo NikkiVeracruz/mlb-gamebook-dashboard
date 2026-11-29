@@ -55,7 +55,7 @@ def main():
         verified_cache = {}
     for day in days:
         try:
-            r=session.get(API,params={"sportId":1,"date":day.isoformat(),"hydrate":"team","gameTypes":"S,R,F,D,L,W,A,E"},timeout=25)
+            r=session.get(API,params={"sportId":1,"date":day.isoformat(),"hydrate":"team,linescore","gameTypes":"S,R,F,D,L,W,A,E"},timeout=25)
             r.raise_for_status()
             for block in r.json().get("dates",[]):
                 for game in block.get("games",[]):
@@ -68,6 +68,19 @@ def main():
                     item={"id":str(pk),"date":day.isoformat(),"label":f"{away} @ {home}",
                           "status":state,"game_type":game.get("gameType"),
                           "competition":game_category(game.get("gameType"))}
+                    # Official game identity fields: never infer a doubleheader from team names.
+                    if game.get("doubleHeader") in ("Y","S") and game.get("gameNumber") in (1,2):
+                        item["doubleheader"]=True
+                        item["game_number"]=game["gameNumber"]
+                    scheduled=game.get("scheduledInnings")
+                    inning=(game.get("linescore") or {}).get("currentInning")
+                    if game.get("status",{}).get("abstractGameState")=="Final" and type(scheduled) is int and type(inning) is int and 0<scheduled<inning<=99:
+                        item["scheduled_innings"]=scheduled
+                        item["final_inning"]=inning
+                    desc=game.get("seriesDescription")
+                    number=game.get("seriesGameNumber")
+                    if game.get("gameType") in ("F","D","L","W") and isinstance(desc,str) and type(number) is int and 1<=number<=7:
+                        item["playoff_note"]=desc+" Game "+str(number)
                     # MLB official game-specific pages. Do not claim they are PDF gamebooks.
                     if game.get("status",{}).get("abstractGameState") in ("Live","Final"):
                         # Do NOT expose Gameday links before their game-specific
