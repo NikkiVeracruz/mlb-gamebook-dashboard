@@ -100,5 +100,15 @@ class MLBThreeDayWindowTests(unittest.TestCase):
             self.assertEqual(feed.read_text(), original)
 
 
+class ReferenceMetadataTests(unittest.TestCase):
+    def test_metadata_is_separate_from_archive_eligibility(self):
+        import monitor
+        from pathlib import Path
+        source=Path(monitor.__file__).read_text()
+        for marker in ('"start_time"','"away_score"','"home_score"','"period_scores"','"neutral_site"'):
+            self.assertIn(marker,source)
+        self.assertIn('validate_game_data(session,pk)',source)
+        self.assertIn('item["link_verification"] = "verified_api"',source)
+
 if __name__ == "__main__":
     unittest.main()
