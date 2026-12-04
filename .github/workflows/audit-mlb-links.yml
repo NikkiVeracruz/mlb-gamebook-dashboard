@@ -1,4 +1,4 @@
-name: Verify 2026 MLB Gameday statistics links
+name: Verify retained MLB Gameday statistics links
 on:
   workflow_dispatch:
   push:

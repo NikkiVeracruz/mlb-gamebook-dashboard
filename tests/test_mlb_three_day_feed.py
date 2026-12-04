@@ -42,7 +42,8 @@ class MLBThreeDayFeedTests(unittest.TestCase):
                  patch.object(monitor,"three_days",return_value=days), \
                  patch.object(monitor,"archive_outgoing_games",return_value=0), \
                  patch.object(monitor,"scheduled_games_in_window",return_value=True), \
-                 patch.object(monitor.requests,"Session",return_value=session):
+                 patch.object(monitor.requests,"Session",return_value=session), \
+                 patch.object(monitor,"validate_game_data",return_value=(True,"verified_api")) as verify_report:
                 monitor.main()
             data=json.loads(out.read_text())
             self.assertEqual(data["window_dates"],[d.isoformat() for d in days])
@@ -50,6 +51,7 @@ class MLBThreeDayFeedTests(unittest.TestCase):
             self.assertEqual(len({x["id"] for x in data["games"]}),4)
             self.assertEqual(session.calls,[d.isoformat() for d in days])
             self.assertEqual(sum(bool(x.get("box_url")) for x in data["games"]),1)
+            verify_report.assert_called_once_with(session, 777000)
 
 
 if __name__=="__main__":

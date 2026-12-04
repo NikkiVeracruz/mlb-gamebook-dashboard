@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,18 +15,19 @@ class MLBLinkAuditTests(unittest.TestCase):
             archive=Path(d)/"archive.json"
             review=Path(d)/"review.json"
             games=[
-                {"id":str(i),"date":"2026-06-02","status":"Final",
+                {"id":str(i),"date":"2027-06-02","status":"Final",
                  "box_url":f"https://www.mlb.com/gameday/{i}/box-score",
                  "plays_url":f"https://www.mlb.com/gameday/{i}/play-by-play"}
                 for i in range(101,104)]
+            games.append({**games[0], "id": "99", "date": "2026-11-21"})
             archive.write_text(json.dumps({"games":games}))
             original=archive.read_text()
             with patch.object(audit_mlb_links,"review_game",
                               side_effect=lambda gid: (gid,"verified_api" if gid!="102" else
                                                            "needs_review:official_api_unavailable")):
-                first=audit_mlb_links.audit(archive,review,limit=2)
+                first=audit_mlb_links.audit(archive,review,limit=2,today=date(2027,6,3))
                 self.assertEqual(first["checked"],2)
-                second=audit_mlb_links.audit(archive,review,limit=2)
+                second=audit_mlb_links.audit(archive,review,limit=2,today=date(2027,6,3))
                 self.assertEqual(second["checked"],3)
             self.assertEqual(archive.read_text(),original)
             self.assertEqual(second["archived_games_with_links"],3)
