@@ -1,5 +1,7 @@
 {
-  "scope": "2026",
+  "scope": {
+    "game_dates_start": "2026-11-22"
+  },
   "validator_version": 2,
   "games": {},
   "archived_games_with_links": 0,
