@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gradually verify 2026 MLB Gameday links against actual official Stats API data.
+"""Gradually verify retained MLB Gameday links against actual official Stats API data.
 
 Existing links remain archived even when verification is inconclusive. The
 separate review file says which game IDs truly passed independent validation.
@@ -13,6 +13,7 @@ from pathlib import Path
 import requests
 import archive
 from mlb_policy import validate_game_data
+from forward_only import ARCHIVES
 
 ARCHIVE=Path("archive.json")
 REVIEW=Path("link-review.json")
@@ -25,7 +26,7 @@ def review_game(game_id):
     return str(game_id), "verified_api" if valid else "needs_review:"+reason
 
 
-def audit(archive_path=ARCHIVE, review_path=REVIEW, limit=BATCH, executor_class=ThreadPoolExecutor):
+def audit(archive_path=ARCHIVE, review_path=REVIEW, limit=BATCH, executor_class=ThreadPoolExecutor, today=None):
     data=archive.load_payload(Path(archive_path), "MLB historical archive for link review")
     reviewed={}
     if Path(review_path).exists():
@@ -34,9 +35,11 @@ def audit(archive_path=ARCHIVE, review_path=REVIEW, limit=BATCH, executor_class=
         # are not evidence that the game statistics are unavailable.
         if previous.get("validator_version")==2:
             reviewed=previous.get("games",{})
+    cutoff = ARCHIVES[str(ARCHIVE)]["cutoff"]
+    through = (today or date.today()).isoformat()
     games={str(g["id"]):g for g in data["games"]
            if (g.get("id") and str(g.get("id")).isdigit()
-               and "2026-01-01" <= g.get("date","") <= date.today().isoformat()
+               and cutoff <= g.get("date","") <= through
                and (g.get("box_url") or g.get("plays_url"))
                and str(g.get("status","")).lower() not in
                ("scheduled","postponed","suspended"))}
@@ -50,7 +53,7 @@ def audit(archive_path=ARCHIVE, review_path=REVIEW, limit=BATCH, executor_class=
             for future in as_completed(futures):
                 game_id, status=future.result()
                 reviewed[game_id]=status
-    output={"scope":"2026","validator_version":2,"games":dict(sorted(reviewed.items())),
+    output={"scope":{"game_dates_start": cutoff}, "validator_version":2,"games":dict(sorted(reviewed.items())),
             "archived_games_with_links":len(games),
             "checked":len([key for key in reviewed if key in games]),
             "verified":sum(reviewed.get(key)=="verified_api" for key in games),
@@ -59,7 +62,7 @@ def audit(archive_path=ARCHIVE, review_path=REVIEW, limit=BATCH, executor_class=
     if not Path(review_path).exists() or json.loads(Path(review_path).read_text())!=output:
         Path(review_path).write_text(
             json.dumps(output,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    print("MLB 2026 link audit: "
+    print("MLB retained link audit: "
           f"{output['checked']}/{output['archived_games_with_links']} checked, "
           f"{output['verified']} verified, {output['needs_review']} needs review, "
           f"batch={len(chosen)}")
