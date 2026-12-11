@@ -266,7 +266,7 @@ class MlbAdapter:
 REGISTRY = {
     "MLB": (Plan("MLB", "gamebooks.json", "archive.json",
                  opens=timedelta(minutes=-10), closes=timedelta(minutes=90),
-                 interval=90, budget=30 * 60, grace=45), MlbAdapter()),
+                 interval=90, budget=15 * 60, grace=45), MlbAdapter()),
 }
 
 if __name__ == "__main__":
