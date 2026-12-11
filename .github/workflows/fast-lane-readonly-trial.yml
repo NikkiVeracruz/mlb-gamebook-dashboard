@@ -17,3 +17,5 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Rehearse MLB
         run: python trial_fast_lane.py MLB
+      - name: Rehearse MLB with finished games from earlier in the 2026 season
+        run: python trial_offseason.py MLB
