@@ -1,11 +1,11 @@
 {
-  "window_label": "Dec 16, 2026 – Dec 18, 2026 (ET; 3 AM rollover)",
+  "window_label": "Dec 17, 2026 – Dec 19, 2026 (ET; 3 AM rollover)",
   "window_dates": [
-    "2026-12-16",
     "2026-12-17",
-    "2026-12-18"
+    "2026-12-18",
+    "2026-12-19"
   ],
-  "updated_at": "2026-12-17T08:50:05.899235+00:00",
+  "updated_at": "2026-12-18T08:48:05.016221+00:00",
   "offseason": true,
   "games": []
 }
